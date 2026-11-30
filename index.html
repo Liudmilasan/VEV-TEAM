@@ -308,7 +308,11 @@ function loginUI(){
  const paint=()=>{$('#main').innerHTML=`<div class="card" style="max-width:380px;margin:60px auto"><img src="${IMG.logo}" style="height:46px;mix-blend-mode:multiply" alt="vév"><h3 style="margin-top:12px">Вход в VEV TEAM</h3><div class="tabs" style="margin:8px 0"><button data-m="emp" class="${mode==='emp'?'on':''}">Сотрудник</button><button data-m="adm" class="${mode==='adm'?'on':''}">🔒 Администратор</button></div><label>Email</label><input id="em" type="email" autocomplete="username"><label>Пароль</label><input id="pw" type="password" autocomplete="current-password"><button class="b" id="go" style="width:100%;margin-top:12px">${mode==='adm'?'Войти как администратор':'Войти'}</button><div id="er" style="color:#c92a2a;margin-top:8px"></div><small style="color:var(--mu)">Логин и пароль выдаёт руководитель.</small></div>`;
   document.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{mode=x.dataset.m;paint()});$('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()}};
  const go=async()=>{$('#er').textContent='';const r=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(r.error){$('#er').textContent='Неверный email или пароль';return}
-  if(mode==='adm'){const p=await sb.from('profiles').select('role').eq('id',r.data.user.id).maybeSingle();if(!p.data||p.data.role!=='admin'){await sb.auth.signOut();$('#er').textContent='Этот аккаунт не является администратором. Войдите во вкладке «Сотрудник».';return}try{localStorage.setItem('vevtab','admin')}catch(e){}}
+  if(mode==='adm'){await new Promise(z=>setTimeout(z,300));let ok=false,why='';
+   const p=await sb.from('profiles').select('role').eq('id',r.data.user.id).maybeSingle();
+   if(p.error)why=p.error.message;else if(p.data&&p.data.role==='admin')ok=true;else why=p.data?'роль: '+p.data.role:'профиль не найден';
+   if(!ok){const q=await sb.rpc('is_admin');if(!q.error&&q.data===true)ok=true}
+   if(!ok){await sb.auth.signOut();$('#er').textContent='Этот аккаунт не является администратором ('+why+'). Попробуйте вкладку «Сотрудник».';return}try{localStorage.setItem('vevtab','admin')}catch(e){}}
   location.reload()};
  paint();
 }
